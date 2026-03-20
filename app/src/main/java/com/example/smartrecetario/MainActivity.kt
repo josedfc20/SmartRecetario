@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
                     when (pantallaActual) {
 
                         // =========================
-                        // LISTA
+                        // LISTAS
                         // =========================
                         "lista" -> {
 
