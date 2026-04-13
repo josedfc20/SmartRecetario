@@ -45,43 +45,66 @@ fun DetalleRecetaScreen(
 
         Text(text = receta.titulo)
 
+        Spacer(modifier = Modifier.height(4.dp))
+
         Text(text = receta.descripcion)
+
+        Spacer(modifier = Modifier.height(4.dp))
 
         Text(text = "Tiempo preparación: ${receta.tiempoPreparacion} min")
 
-        Text(text = "Coste calculado: ${"%.2f".format(costeCalculado)} €")
+        Spacer(modifier = Modifier.height(8.dp))
 
-        Text(
-            text = "Ingredientes",
-            modifier = Modifier.padding(top = 16.dp)
-        )
+        Text(text = "Coste total: ${"%.2f".format(costeCalculado)} €")
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(text = "Ingredientes")
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         LazyColumn {
 
-            items(ingredientes) { ingrediente ->
+            items(ingredientes) { ingrediente: Ingrediente ->
+
+                val costeIngrediente =
+                    ingrediente.precio * ingrediente.cantidad
 
                 Column(
-                    modifier = Modifier.padding(vertical = 8.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
                 ) {
 
+                    // 🔹 Nombre
+                    Text(text = ingrediente.nombre)
+
+                    // 🔹 Cantidad
+                    Text(text = "Cantidad: ${ingrediente.cantidad}")
+
+                    // 🔹 Coste individual
                     Text(
-                        text = "${ingrediente.nombre} - ${ingrediente.cantidad} x ${ingrediente.precio} €"
+                        text = "Coste: ${"%.2f".format(costeIngrediente)} €"
                     )
 
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    // 🔹 Botón editar
                     Button(
-                        onClick = { onEditarIngrediente(ingrediente) },
-                        modifier = Modifier.padding(top = 4.dp)
+                        onClick = { onEditarIngrediente(ingrediente) }
                     ) {
                         Text("Editar")
                     }
 
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    // 🔹 Botón eliminar
                     Button(
                         onClick = {
                             scope.launch(Dispatchers.IO) {
                                 db.ingredienteDao().eliminarIngrediente(ingrediente)
                             }
-                        },
-                        modifier = Modifier.padding(top = 4.dp)
+                        }
                     ) {
                         Text("Eliminar")
                     }
@@ -92,17 +115,15 @@ fun DetalleRecetaScreen(
 
         }
 
-        Button(
-            onClick = onAgregarIngrediente,
-            modifier = Modifier.padding(top = 16.dp)
-        ) {
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(onClick = onAgregarIngrediente) {
             Text("Añadir ingrediente")
         }
 
-        Button(
-            onClick = onVolver,
-            modifier = Modifier.padding(top = 8.dp)
-        ) {
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(onClick = onVolver) {
             Text("Volver")
         }
 

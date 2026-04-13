@@ -1,4 +1,4 @@
-package com.example.smartrecetario.data.local.dao
+package com.example.smartrecetario.data.local
 
 import androidx.room.Dao
 import androidx.room.Insert

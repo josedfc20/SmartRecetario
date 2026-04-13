@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import com.example.smartrecetario.data.local.AppDatabase
 import com.example.smartrecetario.data.local.entity.Receta
 import com.example.smartrecetario.data.local.entity.Ingrediente
+import com.example.smartrecetario.data.local.entity.Categoria
 import com.example.smartrecetario.ui.screens.*
 import com.example.smartrecetario.ui.theme.SmartRecetarioTheme
 import kotlinx.coroutines.Dispatchers
@@ -23,17 +24,16 @@ class MainActivity : ComponentActivity() {
 
         val db = AppDatabase.getDatabase(this)
         val recetaDao = db.recetaDao()
+        val categoriaDao = db.categoriaDao()
 
         setContent {
 
             SmartRecetarioTheme {
 
-                // 🔹 Flow de recetas (reactivo)
                 val recetas by recetaDao
                     .obtenerTodas()
                     .collectAsState(initial = emptyList())
 
-                // 🔹 Filtro
                 var recetasFiltradas by remember { mutableStateOf<List<Receta>?>(null) }
                 val listaAMostrar = recetasFiltradas ?: recetas
 
@@ -44,6 +44,20 @@ class MainActivity : ComponentActivity() {
 
                 var ingredienteSeleccionado by remember { mutableStateOf<Ingrediente?>(null) }
 
+                // 🔥 AQUÍ VA LA SOLUCIÓN (ANTES DEL SURFACE)
+                LaunchedEffect(Unit) {
+                    scope.launch(Dispatchers.IO) {
+
+                        val categorias = categoriaDao.obtenerTodas()
+
+                        if (categorias.isEmpty()) {
+                            categoriaDao.insertar(
+                                Categoria(nombre = "General")
+                            )
+                        }
+                    }
+                }
+
                 Surface(
                     modifier = Modifier,
                     color = MaterialTheme.colorScheme.background
@@ -52,7 +66,7 @@ class MainActivity : ComponentActivity() {
                     when (pantallaActual) {
 
                         // =========================
-                        // LISTAS
+                        // LISTA
                         // =========================
                         "lista" -> {
 
@@ -74,18 +88,15 @@ class MainActivity : ComponentActivity() {
                                 },
 
                                 onEliminarReceta = { receta ->
-
                                     scope.launch(Dispatchers.IO) {
                                         recetaDao.eliminar(receta)
                                     }
-
                                 },
 
                                 onEditarReceta = { receta ->
                                     recetaSeleccionada = receta
                                     pantallaActual = "editar"
                                 }
-
                             )
                         }
 
@@ -97,20 +108,16 @@ class MainActivity : ComponentActivity() {
                             NuevaRecetaScreen(
 
                                 onGuardar = { receta ->
-
                                     scope.launch(Dispatchers.IO) {
                                         recetaDao.insertarReceta(receta)
                                     }
-
                                     pantallaActual = "lista"
                                 },
 
                                 onVolver = {
                                     pantallaActual = "lista"
                                 }
-
                             )
-
                         }
 
                         // =========================
@@ -118,25 +125,23 @@ class MainActivity : ComponentActivity() {
                         // =========================
                         "editar" -> {
 
-                            NuevaRecetaScreen(
+                            recetaSeleccionada?.let { receta ->
 
-                                recetaExistente = recetaSeleccionada,
+                                NuevaRecetaScreen(
+                                    recetaExistente = receta,
 
-                                onGuardar = { receta ->
+                                    onGuardar = { recetaEditada ->
+                                        scope.launch(Dispatchers.IO) {
+                                            recetaDao.actualizar(recetaEditada)
+                                        }
+                                        pantallaActual = "lista"
+                                    },
 
-                                    scope.launch(Dispatchers.IO) {
-                                        recetaDao.actualizar(receta)
+                                    onVolver = {
+                                        pantallaActual = "lista"
                                     }
-
-                                    pantallaActual = "lista"
-                                },
-
-                                onVolver = {
-                                    pantallaActual = "lista"
-                                }
-
-                            )
-
+                                )
+                            }
                         }
 
                         // =========================
@@ -144,18 +149,23 @@ class MainActivity : ComponentActivity() {
                         // =========================
                         "detalle" -> {
 
-                            DetalleRecetaScreen(
-                                receta = recetaSeleccionada!!,
-                                db = db,
-                                onVolver = { pantallaActual = "lista" },
-                                onAgregarIngrediente = { pantallaActual = "agregarIngrediente" },
+                            recetaSeleccionada?.let { receta ->
 
-                                onEditarIngrediente = { ingrediente ->
-                                    ingredienteSeleccionado = ingrediente
-                                    pantallaActual = "editarIngrediente"
-                                }
+                                DetalleRecetaScreen(
+                                    receta = receta,
+                                    db = db,
+                                    onVolver = { pantallaActual = "lista" },
 
-                            )
+                                    onAgregarIngrediente = {
+                                        pantallaActual = "agregarIngrediente"
+                                    },
+
+                                    onEditarIngrediente = { ingrediente ->
+                                        ingredienteSeleccionado = ingrediente
+                                        pantallaActual = "editarIngrediente"
+                                    }
+                                )
+                            }
                         }
 
                         // =========================
@@ -163,49 +173,48 @@ class MainActivity : ComponentActivity() {
                         // =========================
                         "agregarIngrediente" -> {
 
-                            AgregarIngredienteScreen(
-                                idReceta = recetaSeleccionada!!.idReceta,
+                            recetaSeleccionada?.let { receta ->
 
-                                onGuardar = { ingrediente ->
+                                AgregarIngredienteScreen(
+                                    idReceta = receta.idReceta,
 
-                                    scope.launch(Dispatchers.IO) {
-                                        db.ingredienteDao().insertarIngrediente(ingrediente)
+                                    onGuardar = { ingrediente ->
+                                        scope.launch(Dispatchers.IO) {
+                                            db.ingredienteDao().insertarIngrediente(ingrediente)
+                                        }
+                                        pantallaActual = "detalle"
+                                    },
+
+                                    onVolver = {
+                                        pantallaActual = "detalle"
                                     }
-
-                                    pantallaActual = "detalle"
-                                },
-
-                                onVolver = {
-                                    pantallaActual = "detalle"
-                                }
-                            )
+                                )
+                            }
                         }
 
                         // =========================
-                        // EDITAR INGREDIENTES
+                        // EDITAR INGREDIENTE
                         // =========================
-
                         "editarIngrediente" -> {
 
-                            AgregarIngredienteScreen(
-                                idReceta = recetaSeleccionada!!.idReceta,
-                                ingredienteExistente = ingredienteSeleccionado,
+                            recetaSeleccionada?.let { receta ->
 
-                                onGuardar = { ingrediente ->
+                                AgregarIngredienteScreen(
+                                    idReceta = receta.idReceta,
+                                    ingredienteExistente = ingredienteSeleccionado,
 
-                                    scope.launch(Dispatchers.IO) {
-                                        db.ingredienteDao().insertarIngrediente(ingrediente)
+                                    onGuardar = { ingrediente ->
+                                        scope.launch(Dispatchers.IO) {
+                                            db.ingredienteDao().insertarIngrediente(ingrediente)
+                                        }
+                                        pantallaActual = "detalle"
+                                    },
+
+                                    onVolver = {
+                                        pantallaActual = "detalle"
                                     }
-
-                                    pantallaActual = "detalle"
-                                },
-
-                                onVolver = {
-                                    pantallaActual = "detalle"
-                                }
-
-                            )
-
+                                )
+                            }
                         }
 
                         // =========================
@@ -231,9 +240,7 @@ class MainActivity : ComponentActivity() {
                                 onVolver = {
                                     pantallaActual = "lista"
                                 }
-
                             )
-
                         }
 
                     }
