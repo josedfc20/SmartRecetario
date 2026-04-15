@@ -44,7 +44,6 @@ class MainActivity : ComponentActivity() {
 
                 var ingredienteSeleccionado by remember { mutableStateOf<Ingrediente?>(null) }
 
-                // 🔥 AQUÍ VA LA SOLUCIÓN (ANTES DEL SURFACE)
                 LaunchedEffect(Unit) {
                     scope.launch(Dispatchers.IO) {
 

@@ -13,7 +13,7 @@ import com.example.smartrecetario.data.local.entity.Ingrediente
 @Composable
 fun AgregarIngredienteScreen(
     idReceta: Int,
-    ingredienteExistente: Ingrediente? = null, // 🔹 NUEVO
+    ingredienteExistente: Ingrediente? = null,
     onGuardar: (Ingrediente) -> Unit,
     onVolver: () -> Unit
 ) {
@@ -21,6 +21,7 @@ fun AgregarIngredienteScreen(
     var nombre by remember { mutableStateOf(ingredienteExistente?.nombre ?: "") }
     var precio by remember { mutableStateOf(ingredienteExistente?.precio?.toString() ?: "") }
     var cantidad by remember { mutableStateOf(ingredienteExistente?.cantidad?.toString() ?: "") }
+    var unidad by remember { mutableStateOf(ingredienteExistente?.unidad ?: "") }
 
     Column(
         modifier = Modifier.padding(16.dp)
@@ -31,32 +32,44 @@ fun AgregarIngredienteScreen(
             else "Editar ingrediente"
         )
 
+        // 🔹 Nombre
         OutlinedTextField(
             value = nombre,
             onValueChange = { nombre = it },
             label = { Text("Nombre ingrediente") }
         )
 
+        // 🔹 Precio
         OutlinedTextField(
             value = precio,
             onValueChange = { precio = it },
             label = { Text("Precio (€)") }
         )
 
+        // 🔹 Cantidad
         OutlinedTextField(
             value = cantidad,
             onValueChange = { cantidad = it },
             label = { Text("Cantidad") }
         )
 
+        // 🔥 Unidad (CORRECTAMENTE dentro del Column)
+        OutlinedTextField(
+            value = unidad,
+            onValueChange = { unidad = it },
+            label = { Text("Unidad (g, ml, ud)") }
+        )
+
+        // 🔹 Guardar
         Button(
             onClick = {
 
                 val ingrediente = Ingrediente(
-                    idIngrediente = ingredienteExistente?.idIngrediente ?: 0, // 🔴 CLAVE
+                    idIngrediente = ingredienteExistente?.idIngrediente ?: 0,
                     nombre = nombre,
                     precio = precio.toDoubleOrNull() ?: 0.0,
                     cantidad = cantidad.toDoubleOrNull() ?: 0.0,
+                    unidad = if (unidad.isBlank()) "ud" else unidad,
                     idReceta = idReceta
                 )
 
@@ -73,6 +86,7 @@ fun AgregarIngredienteScreen(
 
         }
 
+        // 🔹 Volver
         Button(
             onClick = { onVolver() },
             modifier = Modifier.padding(top = 8.dp)

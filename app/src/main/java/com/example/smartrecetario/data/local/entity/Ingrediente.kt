@@ -20,12 +20,9 @@ data class Ingrediente(
 
     @PrimaryKey(autoGenerate = true)
     val idIngrediente: Int = 0,
-
     val nombre: String,
-
     val precio: Double,
-
     val cantidad: Double,
-
-    val idReceta: Int
+    val idReceta: Int,
+    val unidad: String
 )

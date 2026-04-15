@@ -65,7 +65,7 @@ fun DetalleRecetaScreen(
 
         LazyColumn {
 
-            items(ingredientes) { ingrediente: Ingrediente ->
+            items(ingredientes) { ingrediente ->
 
                 val costeIngrediente =
                     ingrediente.precio * ingrediente.cantidad
@@ -79,17 +79,16 @@ fun DetalleRecetaScreen(
                     // 🔹 Nombre
                     Text(text = ingrediente.nombre)
 
-                    // 🔹 Cantidad
-                    Text(text = "Cantidad: ${ingrediente.cantidad}")
+                    // 🔥 Cantidad + unidad
+                    Text(text = "Cantidad: ${ingrediente.cantidad} ${ingrediente.unidad}")
 
-                    // 🔹 Coste individual
+                    // 🔥 Coste
                     Text(
                         text = "Coste: ${"%.2f".format(costeIngrediente)} €"
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    // 🔹 Botón editar
                     Button(
                         onClick = { onEditarIngrediente(ingrediente) }
                     ) {
@@ -98,7 +97,6 @@ fun DetalleRecetaScreen(
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    // 🔹 Botón eliminar
                     Button(
                         onClick = {
                             scope.launch(Dispatchers.IO) {

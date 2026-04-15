@@ -10,7 +10,7 @@ import com.example.smartrecetario.data.local.entity.Receta
 
 @Database(
     entities = [Receta::class, Categoria::class, Ingrediente::class],
-    version = 1
+    version = 2
 )
 abstract class AppDatabase : RoomDatabase() {
 
@@ -29,7 +29,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "smartrecetario_db"
                 )
-                    .fallbackToDestructiveMigration(false)
+                    .fallbackToDestructiveMigration(true)
                     .build()
                 INSTANCE = instance
                 instance
