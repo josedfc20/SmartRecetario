@@ -6,16 +6,21 @@ import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.smartrecetario.data.RecetaRepository
 import com.example.smartrecetario.data.local.AppDatabase
-import com.example.smartrecetario.data.local.entity.Receta
-import com.example.smartrecetario.data.local.entity.Ingrediente
 import com.example.smartrecetario.data.local.entity.Categoria
+import com.example.smartrecetario.data.local.entity.Ingrediente
+import com.example.smartrecetario.data.local.entity.Receta
 import com.example.smartrecetario.ui.screens.*
 import com.example.smartrecetario.ui.theme.SmartRecetarioTheme
+import com.example.smartrecetario.ui.viewmodel.RecetaViewModel
+import com.example.smartrecetario.ui.viewmodel.RecetaViewModelFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.runBlocking
 
 class MainActivity : ComponentActivity() {
 
@@ -23,27 +28,52 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val db = AppDatabase.getDatabase(this)
-        val recetaDao = db.recetaDao()
         val categoriaDao = db.categoriaDao()
+
+        // NUEVO → Repository
+        val repository = RecetaRepository(
+            db.recetaDao()
+        )
 
         setContent {
 
             SmartRecetarioTheme {
 
-                val recetas by recetaDao
-                    .obtenerTodas()
+                // NUEVO → ViewModel
+                val recetaViewModel: RecetaViewModel = viewModel(
+                    factory = RecetaViewModelFactory(repository)
+                )
+
+                // YA NO usamos recetaDao directo
+                val recetas by recetaViewModel
+                    .recetas
                     .collectAsState(initial = emptyList())
 
-                var recetasFiltradas by remember { mutableStateOf<List<Receta>?>(null) }
+                var recetasFiltradas by remember {
+                    mutableStateOf<List<Receta>?>(null)
+                }
+
                 val listaAMostrar = recetasFiltradas ?: recetas
 
-                var recetaSeleccionada by remember { mutableStateOf<Receta?>(null) }
-                var pantallaActual by remember { mutableStateOf("lista") }
+                var recetaSeleccionada by remember {
+                    mutableStateOf<Receta?>(null)
+                }
+
+                var ingredienteSeleccionado by remember {
+                    mutableStateOf<Ingrediente?>(null)
+                }
+
+                var ingredientesFaltantes by remember {
+                    mutableStateOf<List<String>>(emptyList())
+                }
+
+                var pantallaActual by remember {
+                    mutableStateOf("lista")
+                }
 
                 val scope = rememberCoroutineScope()
 
-                var ingredienteSeleccionado by remember { mutableStateOf<Ingrediente?>(null) }
-
+                // Categoría inicial
                 LaunchedEffect(Unit) {
                     scope.launch(Dispatchers.IO) {
 
@@ -51,7 +81,9 @@ class MainActivity : ComponentActivity() {
 
                         if (categorias.isEmpty()) {
                             categoriaDao.insertar(
-                                Categoria(nombre = "General")
+                                Categoria(
+                                    nombre = "General"
+                                )
                             )
                         }
                     }
@@ -64,9 +96,9 @@ class MainActivity : ComponentActivity() {
 
                     when (pantallaActual) {
 
-                        // =========================
-                        // LISTA
-                        // =========================
+                        // =====================================
+                        // LISTA RECETAS
+                        // =====================================
                         "lista" -> {
 
                             ListaRecetasScreen(
@@ -75,6 +107,11 @@ class MainActivity : ComponentActivity() {
                                 onRecetaClick = {
                                     recetaSeleccionada = it
                                     pantallaActual = "detalle"
+                                },
+
+                                onEditarReceta = { receta ->
+                                    recetaSeleccionada = receta
+                                    pantallaActual = "editar"
                                 },
 
                                 onNuevaReceta = {
@@ -86,30 +123,31 @@ class MainActivity : ComponentActivity() {
                                     pantallaActual = "filtro"
                                 },
 
+                                // NUEVO → usando ViewModel
                                 onEliminarReceta = { receta ->
-                                    scope.launch(Dispatchers.IO) {
-                                        recetaDao.eliminar(receta)
-                                    }
+                                    recetaViewModel.eliminarReceta(receta)
                                 },
 
-                                onEditarReceta = { receta ->
-                                    recetaSeleccionada = receta
-                                    pantallaActual = "editar"
+                                onIngredientesDisponibles = {
+                                    pantallaActual = "ingredientesDisponibles"
+                                },
+
+                                onRecomendacionInteligente = {
+                                    pantallaActual = "recomendacionInteligente"
                                 }
                             )
                         }
 
-                        // =========================
+                        // =====================================
                         // NUEVA RECETA
-                        // =========================
+                        // =====================================
                         "nueva" -> {
 
                             NuevaRecetaScreen(
 
+                                // NUEVO → usando ViewModel
                                 onGuardar = { receta ->
-                                    scope.launch(Dispatchers.IO) {
-                                        recetaDao.insertarReceta(receta)
-                                    }
+                                    recetaViewModel.insertarReceta(receta)
                                     pantallaActual = "lista"
                                 },
 
@@ -119,9 +157,9 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        // =========================
+                        // =====================================
                         // EDITAR RECETA
-                        // =========================
+                        // =====================================
                         "editar" -> {
 
                             recetaSeleccionada?.let { receta ->
@@ -129,10 +167,11 @@ class MainActivity : ComponentActivity() {
                                 NuevaRecetaScreen(
                                     recetaExistente = receta,
 
+                                    // NUEVO → usando ViewModel
                                     onGuardar = { recetaEditada ->
-                                        scope.launch(Dispatchers.IO) {
-                                            recetaDao.actualizar(recetaEditada)
-                                        }
+                                        recetaViewModel.actualizarReceta(
+                                            recetaEditada
+                                        )
                                         pantallaActual = "lista"
                                     },
 
@@ -143,9 +182,9 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        // =========================
-                        // DETALLE
-                        // =========================
+                        // =====================================
+                        // DETALLE RECETA
+                        // =====================================
                         "detalle" -> {
 
                             recetaSeleccionada?.let { receta ->
@@ -153,7 +192,10 @@ class MainActivity : ComponentActivity() {
                                 DetalleRecetaScreen(
                                     receta = receta,
                                     db = db,
-                                    onVolver = { pantallaActual = "lista" },
+
+                                    onVolver = {
+                                        pantallaActual = "lista"
+                                    },
 
                                     onAgregarIngrediente = {
                                         pantallaActual = "agregarIngrediente"
@@ -162,14 +204,18 @@ class MainActivity : ComponentActivity() {
                                     onEditarIngrediente = { ingrediente ->
                                         ingredienteSeleccionado = ingrediente
                                         pantallaActual = "editarIngrediente"
+                                    },
+
+                                    onListaCompra = {
+                                        pantallaActual = "listaCompra"
                                     }
                                 )
                             }
                         }
 
-                        // =========================
+                        // =====================================
                         // AGREGAR INGREDIENTE
-                        // =========================
+                        // =====================================
                         "agregarIngrediente" -> {
 
                             recetaSeleccionada?.let { receta ->
@@ -179,7 +225,10 @@ class MainActivity : ComponentActivity() {
 
                                     onGuardar = { ingrediente ->
                                         scope.launch(Dispatchers.IO) {
-                                            db.ingredienteDao().insertarIngrediente(ingrediente)
+                                            db.ingredienteDao()
+                                                .insertarIngrediente(
+                                                    ingrediente
+                                                )
                                         }
                                         pantallaActual = "detalle"
                                     },
@@ -191,9 +240,9 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        // =========================
+                        // =====================================
                         // EDITAR INGREDIENTE
-                        // =========================
+                        // =====================================
                         "editarIngrediente" -> {
 
                             recetaSeleccionada?.let { receta ->
@@ -204,7 +253,10 @@ class MainActivity : ComponentActivity() {
 
                                     onGuardar = { ingrediente ->
                                         scope.launch(Dispatchers.IO) {
-                                            db.ingredienteDao().insertarIngrediente(ingrediente)
+                                            db.ingredienteDao()
+                                                .insertarIngrediente(
+                                                    ingrediente
+                                                )
                                         }
                                         pantallaActual = "detalle"
                                     },
@@ -216,9 +268,9 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        // =========================
-                        // FILTRO
-                        // =========================
+                        // =====================================
+                        // FILTRO PRESUPUESTO
+                        // =====================================
                         "filtro" -> {
 
                             FiltroPresupuestoScreen(
@@ -227,8 +279,10 @@ class MainActivity : ComponentActivity() {
 
                                     scope.launch(Dispatchers.IO) {
 
-                                        val filtradas =
-                                            recetaDao.obtenerRecetasPorPresupuesto(presupuesto)
+                                        val filtradas = repository
+                                            .obtenerPorPresupuesto(
+                                                presupuesto
+                                            )
 
                                         recetasFiltradas = filtradas
                                         pantallaActual = "lista"
@@ -242,14 +296,177 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
+                        // =====================================
+                        // ¿QUÉ PUEDO COCINAR?
+                        // =====================================
+                        "ingredientesDisponibles" -> {
+
+                            IngredientesDisponiblesScreen(
+
+                                onBuscar = { texto ->
+
+                                    val ingredientesUsuario = texto
+                                        .split(",")
+                                        .map {
+                                            it.trim().lowercase()
+                                        }
+
+                                    val ingredientesDB = runBlocking {
+                                        db.ingredienteDao()
+                                            .obtenerTodosLosIngredientes()
+                                    }
+
+                                    recetas.mapNotNull { receta ->
+
+                                        val ingredientesReceta =
+                                            ingredientesDB
+                                                .filter {
+                                                    it.idReceta == receta.idReceta
+                                                }
+                                                .map {
+                                                    it.nombre.lowercase()
+                                                }
+
+                                        val faltantes =
+                                            ingredientesReceta.filter {
+                                                !ingredientesUsuario.contains(it)
+                                            }
+
+                                        if (
+                                            ingredientesReceta.any {
+                                                ingredientesUsuario.contains(it)
+                                            }
+                                        ) {
+                                            ResultadoReceta(
+                                                titulo = receta.titulo,
+                                                descripcion = receta.descripcion,
+                                                costeTotal = receta.costeTotal,
+                                                ingredientesFaltantes = faltantes
+                                            )
+                                        } else {
+                                            null
+                                        }
+
+                                    }
+
+                                },
+
+                                onGenerarCompra = { faltantes ->
+                                    ingredientesFaltantes = faltantes
+                                    pantallaActual = "compraInteligente"
+                                },
+
+                                onVolver = {
+                                    pantallaActual = "lista"
+                                }
+                            )
+                        }
+
+                        // =====================================
+                        // COMPRA INTELIGENTE
+                        // =====================================
+                        "compraInteligente" -> {
+
+                            CompraInteligenteScreen(
+                                ingredientesFaltantes = ingredientesFaltantes,
+
+                                onVolver = {
+                                    pantallaActual = "ingredientesDisponibles"
+                                }
+                            )
+                        }
+
+                        // =====================================
+                        // RECOMENDACIÓN INTELIGENTE
+                        // =====================================
+                        "recomendacionInteligente" -> {
+
+                            RecomendacionInteligenteScreen(
+
+                                onBuscar = { presupuesto, texto ->
+
+                                    val ingredientesUsuario = texto
+                                        .split(",")
+                                        .map {
+                                            it.trim().lowercase()
+                                        }
+
+                                    val ingredientesDB = runBlocking {
+                                        db.ingredienteDao()
+                                            .obtenerTodosLosIngredientes()
+                                    }
+
+                                    recetas
+                                        .filter {
+                                            it.costeTotal <= presupuesto
+                                        }
+                                        .mapNotNull { receta ->
+
+                                            val ingredientesReceta =
+                                                ingredientesDB
+                                                    .filter {
+                                                        it.idReceta == receta.idReceta
+                                                    }
+                                                    .map {
+                                                        it.nombre.lowercase()
+                                                    }
+
+                                            val faltantes =
+                                                ingredientesReceta.filter {
+                                                    !ingredientesUsuario.contains(it)
+                                                }
+
+                                            if (
+                                                ingredientesReceta.any {
+                                                    ingredientesUsuario.contains(it)
+                                                }
+                                            ) {
+                                                ResultadoReceta(
+                                                    titulo = receta.titulo,
+                                                    descripcion = receta.descripcion,
+                                                    costeTotal = receta.costeTotal,
+                                                    ingredientesFaltantes = faltantes
+                                                )
+                                            } else {
+                                                null
+                                            }
+
+                                        }
+
+                                },
+
+                                onVolver = {
+                                    pantallaActual = "lista"
+                                }
+                            )
+                        }
+
+                        // =====================================
+                        // LISTA DE COMPRA NORMAL
+                        // =====================================
+                        "listaCompra" -> {
+
+                            recetaSeleccionada?.let { receta ->
+
+                                val ingredientes = db
+                                    .ingredienteDao()
+                                    .obtenerIngredientesPorReceta(
+                                        receta.idReceta
+                                    )
+                                    .collectAsState(initial = emptyList())
+
+                                ListaCompraScreen(
+                                    ingredientes = ingredientes.value,
+
+                                    onVolver = {
+                                        pantallaActual = "detalle"
+                                    }
+                                )
+                            }
+                        }
                     }
-
                 }
-
             }
-
         }
-
     }
-
 }

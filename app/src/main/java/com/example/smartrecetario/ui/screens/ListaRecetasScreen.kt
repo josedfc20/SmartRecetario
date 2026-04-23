@@ -20,6 +20,8 @@ fun ListaRecetasScreen(
     onRecetaClick: (Receta) -> Unit,
     onEditarReceta: (Receta) -> Unit,
     onNuevaReceta: () -> Unit,
+    onIngredientesDisponibles: () -> Unit,
+    onRecomendacionInteligente: () -> Unit,
     onFiltrar: () -> Unit,
     onEliminarReceta: (Receta) -> Unit // 🔹 NUEVO
 ) {

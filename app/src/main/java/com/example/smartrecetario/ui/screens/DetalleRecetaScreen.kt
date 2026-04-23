@@ -21,7 +21,8 @@ fun DetalleRecetaScreen(
     db: AppDatabase,
     onVolver: () -> Unit,
     onAgregarIngrediente: () -> Unit,
-    onEditarIngrediente: (Ingrediente) -> Unit
+    onEditarIngrediente: (Ingrediente) -> Unit,
+    onListaCompra: () -> Unit
 ) {
 
     val scope = rememberCoroutineScope()
