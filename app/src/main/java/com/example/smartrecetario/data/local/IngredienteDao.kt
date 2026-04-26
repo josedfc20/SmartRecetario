@@ -20,6 +20,11 @@ interface IngredienteDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarIngrediente(ingrediente: Ingrediente)
 
+    @Insert
+    suspend fun insertarLista(
+        ingredientes: List<Ingrediente>
+    )
+
     @Delete
     suspend fun eliminarIngrediente(ingrediente: Ingrediente)
 }

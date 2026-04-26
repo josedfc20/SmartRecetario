@@ -12,58 +12,112 @@ import com.example.smartrecetario.data.local.entity.Receta
 
 @Composable
 fun NuevaRecetaScreen(
-    recetaExistente: Receta? = null, // 🔹 NUEVO
+    recetaExistente: Receta? = null,
     onGuardar: (Receta) -> Unit,
     onVolver: () -> Unit
 ) {
 
-    // 🔹 Si hay receta → precargar datos
-    var titulo by remember { mutableStateOf(recetaExistente?.titulo ?: "") }
-    var descripcion by remember { mutableStateOf(recetaExistente?.descripcion ?: "") }
-    var tiempo by remember { mutableStateOf(recetaExistente?.tiempoPreparacion?.toString() ?: "") }
-    var precio by remember { mutableStateOf(recetaExistente?.costeTotal?.toString() ?: "") }
+    var titulo by remember {
+        mutableStateOf(recetaExistente?.titulo ?: "")
+    }
+
+    var descripcion by remember {
+        mutableStateOf(recetaExistente?.descripcion ?: "")
+    }
+
+    var tiempo by remember {
+        mutableStateOf(
+            recetaExistente?.tiempoPreparacion?.toString() ?: ""
+        )
+    }
+
+    var precio by remember {
+        mutableStateOf(
+            recetaExistente?.costeTotal?.toString() ?: ""
+        )
+    }
+
+    // NUEVO → imagen URL
+    var imagenUrl by remember {
+        mutableStateOf(
+            recetaExistente?.imagenUrl ?: ""
+        )
+    }
 
     Column(
         modifier = Modifier.padding(16.dp)
     ) {
 
         Text(
-            text = if (recetaExistente == null) "Nueva receta" else "Editar receta"
+            text = if (recetaExistente == null)
+                "Nueva receta"
+            else
+                "Editar receta"
         )
 
         OutlinedTextField(
             value = titulo,
-            onValueChange = { titulo = it },
-            label = { Text("Título") }
+            onValueChange = {
+                titulo = it
+            },
+            label = {
+                Text("Título")
+            }
         )
 
         OutlinedTextField(
             value = descripcion,
-            onValueChange = { descripcion = it },
-            label = { Text("Descripción") }
+            onValueChange = {
+                descripcion = it
+            },
+            label = {
+                Text("Descripción")
+            }
         )
 
         OutlinedTextField(
             value = tiempo,
-            onValueChange = { tiempo = it },
-            label = { Text("Tiempo preparación (min)") }
+            onValueChange = {
+                tiempo = it
+            },
+            label = {
+                Text("Tiempo preparación (min)")
+            }
         )
 
         OutlinedTextField(
             value = precio,
-            onValueChange = { precio = it },
-            label = { Text("Precio estimado (€)") }
+            onValueChange = {
+                precio = it
+            },
+            label = {
+                Text("Precio estimado (€)")
+            }
+        )
+
+        // NUEVO → campo imagen
+        OutlinedTextField(
+            value = imagenUrl,
+            onValueChange = {
+                imagenUrl = it
+            },
+            label = {
+                Text("URL de imagen")
+            }
         )
 
         Button(
             onClick = {
 
                 val receta = Receta(
-                    idReceta = recetaExistente?.idReceta ?: 0, // 🔹 CLAVE
+                    idReceta = recetaExistente?.idReceta ?: 0,
                     titulo = titulo,
                     descripcion = descripcion,
                     tiempoPreparacion = tiempo.toIntOrNull() ?: 0,
                     costeTotal = precio.toDoubleOrNull() ?: 0.0,
+
+                    imagenUrl = imagenUrl,
+
                     idCategoria = 1
                 )
 
@@ -74,14 +128,18 @@ fun NuevaRecetaScreen(
         ) {
 
             Text(
-                if (recetaExistente == null) "Guardar receta"
-                else "Actualizar receta"
+                if (recetaExistente == null)
+                    "Guardar receta"
+                else
+                    "Actualizar receta"
             )
 
         }
 
         Button(
-            onClick = { onVolver() },
+            onClick = {
+                onVolver()
+            },
             modifier = Modifier.padding(top = 8.dp)
         ) {
             Text("Volver")

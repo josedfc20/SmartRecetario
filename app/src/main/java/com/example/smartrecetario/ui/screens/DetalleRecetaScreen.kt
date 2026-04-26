@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.smartrecetario.data.local.AppDatabase
 import com.example.smartrecetario.data.local.entity.Ingrediente
 import com.example.smartrecetario.data.local.entity.Receta
@@ -33,16 +34,35 @@ fun DetalleRecetaScreen(
         .collectAsState(initial = emptyList())
 
     val costeCalculado = ingredientes.sumOf {
-        it.precio * it.cantidad
+        it.precio
     }
 
     LaunchedEffect(costeCalculado) {
         scope.launch(Dispatchers.IO) {
-            db.recetaDao().actualizarCoste(receta.idReceta, costeCalculado)
+            db.recetaDao().actualizarCoste(
+                receta.idReceta,
+                costeCalculado
+            )
         }
     }
 
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(
+        modifier = Modifier.padding(16.dp)
+    ) {
+
+        // NUEVO → Imagen grande
+        if (receta.imagenUrl.isNotBlank()) {
+
+            AsyncImage(
+                model = receta.imagenUrl,
+                contentDescription = receta.titulo,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(250.dp)
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
         Text(text = receta.titulo)
 
@@ -52,11 +72,15 @@ fun DetalleRecetaScreen(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        Text(text = "Tiempo preparación: ${receta.tiempoPreparacion} min")
+        Text(
+            text = "Tiempo preparación: ${receta.tiempoPreparacion} min"
+        )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Text(text = "Coste total: ${"%.2f".format(costeCalculado)} €")
+        Text(
+            text = "Coste total: ${"%.2f".format(costeCalculado)} €"
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -64,12 +88,11 @@ fun DetalleRecetaScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        LazyColumn {
+        LazyColumn(
+            modifier = Modifier.weight(1f)
+        ) {
 
             items(ingredientes) { ingrediente ->
-
-                val costeIngrediente =
-                    ingrediente.precio * ingrediente.cantidad
 
                 Column(
                     modifier = Modifier
@@ -77,31 +100,29 @@ fun DetalleRecetaScreen(
                         .padding(vertical = 8.dp)
                 ) {
 
-                    // 🔹 Nombre
                     Text(text = ingrediente.nombre)
 
-                    // 🔥 Cantidad + unidad
-                    Text(text = "Cantidad: ${ingrediente.cantidad} ${ingrediente.unidad}")
-
-                    // 🔥 Coste
                     Text(
-                        text = "Coste: ${"%.2f".format(costeIngrediente)} €"
+                        text = "Cantidad: ${ingrediente.cantidad} ${ingrediente.unidad}"
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Coste estimado: ${"%.2f".format(ingrediente.precio)} €"
+                    )
 
                     Button(
-                        onClick = { onEditarIngrediente(ingrediente) }
+                        onClick = {
+                            onEditarIngrediente(ingrediente)
+                        }
                     ) {
                         Text("Editar")
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
-
                     Button(
                         onClick = {
                             scope.launch(Dispatchers.IO) {
-                                db.ingredienteDao().eliminarIngrediente(ingrediente)
+                                db.ingredienteDao()
+                                    .eliminarIngrediente(ingrediente)
                             }
                         }
                     ) {
@@ -116,15 +137,28 @@ fun DetalleRecetaScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(onClick = onAgregarIngrediente) {
+        Button(
+            onClick = onAgregarIngrediente
+        ) {
             Text("Añadir ingrediente")
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Button(onClick = onVolver) {
+        Button(
+            onClick = onListaCompra
+        ) {
+            Text("Generar lista de compra")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = onVolver
+        ) {
             Text("Volver")
         }
 
     }
+
 }

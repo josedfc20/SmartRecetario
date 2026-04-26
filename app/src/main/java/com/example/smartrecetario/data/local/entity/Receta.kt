@@ -1,8 +1,8 @@
 package com.example.smartrecetario.data.local.entity
 
 import androidx.room.Entity
-import androidx.room.PrimaryKey
 import androidx.room.ForeignKey
+import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "recetas",
@@ -24,6 +24,9 @@ data class Receta(
     val descripcion: String,
     val tiempoPreparacion: Int,
     val costeTotal: Double,
+
+    // NUEVO
+    val imagenUrl: String,
 
     val idCategoria: Int
 )

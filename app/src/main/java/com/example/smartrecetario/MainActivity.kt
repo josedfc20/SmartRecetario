@@ -19,6 +19,7 @@ import com.example.smartrecetario.ui.theme.SmartRecetarioTheme
 import com.example.smartrecetario.ui.viewmodel.RecetaViewModel
 import com.example.smartrecetario.ui.viewmodel.RecetaViewModelFactory
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -30,7 +31,6 @@ class MainActivity : ComponentActivity() {
         val db = AppDatabase.getDatabase(this)
         val categoriaDao = db.categoriaDao()
 
-        // NUEVO → Repository
         val repository = RecetaRepository(
             db.recetaDao()
         )
@@ -39,12 +39,10 @@ class MainActivity : ComponentActivity() {
 
             SmartRecetarioTheme {
 
-                // NUEVO → ViewModel
                 val recetaViewModel: RecetaViewModel = viewModel(
                     factory = RecetaViewModelFactory(repository)
                 )
 
-                // YA NO usamos recetaDao directo
                 val recetas by recetaViewModel
                     .recetas
                     .collectAsState(initial = emptyList())
@@ -73,7 +71,9 @@ class MainActivity : ComponentActivity() {
 
                 val scope = rememberCoroutineScope()
 
-                // Categoría inicial
+                // =====================================
+                // PRECARGA AUTOMÁTICA
+                // =====================================
                 LaunchedEffect(Unit) {
                     scope.launch(Dispatchers.IO) {
 
@@ -85,6 +85,126 @@ class MainActivity : ComponentActivity() {
                                     nombre = "General"
                                 )
                             )
+                        }
+
+                        val recetasActuales = repository
+                            .obtenerTodas()
+                            .first()
+
+                        if (recetasActuales.isEmpty()) {
+
+                            // =========================
+                            // RECETA 1
+                            // =========================
+
+                            repository.insertarReceta(
+                                Receta(
+                                    titulo = "Tortilla de patatas",
+                                    descripcion = "Receta tradicional española",
+                                    tiempoPreparacion = 35,
+                                    costeTotal = 0.0,
+                                    imagenUrl = "https://cdn.pixabay.com/photo/2017/06/02/18/24/food-2367029_1280.jpg",
+                                    idCategoria = 1
+                                )
+                            )
+
+                            // =========================
+                            // RECETA 2
+                            // =========================
+
+                            repository.insertarReceta(
+                                Receta(
+                                    titulo = "Arroz con pollo",
+                                    descripcion = "Plato clásico fácil y económico",
+                                    tiempoPreparacion = 40,
+                                    costeTotal = 0.0,
+                                    imagenUrl = "https://images.unsplash.com/photo-1512058564366-18510be2db19",
+                                    idCategoria = 1
+                                )
+                            )
+
+                            // =========================
+                            // RECETA 3
+                            // =========================
+
+                            repository.insertarReceta(
+                                Receta(
+                                    titulo = "Batido de plátano",
+                                    descripcion = "Bebida rápida y saludable",
+                                    tiempoPreparacion = 10,
+                                    costeTotal = 0.0,
+                                    imagenUrl = "https://images.unsplash.com/photo-1553530666-ba11a7da3888",
+                                    idCategoria = 1
+                                )
+                            )
+
+                            val ingredientes = listOf(
+
+                                // Tortilla
+                                Ingrediente(
+                                    nombre = "Patatas",
+                                    precio = 1.20,
+                                    cantidad = 1.0,
+                                    idReceta = 1,
+                                    unidad = "kg"
+                                ),
+                                Ingrediente(
+                                    nombre = "Huevos",
+                                    precio = 1.50,
+                                    cantidad = 6.0,
+                                    idReceta = 1,
+                                    unidad = "ud"
+                                ),
+                                Ingrediente(
+                                    nombre = "Cebolla",
+                                    precio = 0.50,
+                                    cantidad = 1.0,
+                                    idReceta = 1,
+                                    unidad = "ud"
+                                ),
+
+                                // Arroz con pollo
+                                Ingrediente(
+                                    nombre = "Arroz",
+                                    precio = 1.00,
+                                    cantidad = 1.0,
+                                    idReceta = 2,
+                                    unidad = "kg"
+                                ),
+                                Ingrediente(
+                                    nombre = "Pollo",
+                                    precio = 4.50,
+                                    cantidad = 1.0,
+                                    idReceta = 2,
+                                    unidad = "kg"
+                                ),
+                                Ingrediente(
+                                    nombre = "Pimiento",
+                                    precio = 0.80,
+                                    cantidad = 1.0,
+                                    idReceta = 2,
+                                    unidad = "ud"
+                                ),
+
+                                // Batido
+                                Ingrediente(
+                                    nombre = "Plátano",
+                                    precio = 1.00,
+                                    cantidad = 2.0,
+                                    idReceta = 3,
+                                    unidad = "ud"
+                                ),
+                                Ingrediente(
+                                    nombre = "Leche",
+                                    precio = 1.20,
+                                    cantidad = 1.0,
+                                    idReceta = 3,
+                                    unidad = "L"
+                                )
+                            )
+
+                            db.ingredienteDao()
+                                .insertarLista(ingredientes)
                         }
                     }
                 }
@@ -123,7 +243,6 @@ class MainActivity : ComponentActivity() {
                                     pantallaActual = "filtro"
                                 },
 
-                                // NUEVO → usando ViewModel
                                 onEliminarReceta = { receta ->
                                     recetaViewModel.eliminarReceta(receta)
                                 },
@@ -145,7 +264,6 @@ class MainActivity : ComponentActivity() {
 
                             NuevaRecetaScreen(
 
-                                // NUEVO → usando ViewModel
                                 onGuardar = { receta ->
                                     recetaViewModel.insertarReceta(receta)
                                     pantallaActual = "lista"
@@ -167,7 +285,6 @@ class MainActivity : ComponentActivity() {
                                 NuevaRecetaScreen(
                                     recetaExistente = receta,
 
-                                    // NUEVO → usando ViewModel
                                     onGuardar = { recetaEditada ->
                                         recetaViewModel.actualizarReceta(
                                             recetaEditada
@@ -226,9 +343,7 @@ class MainActivity : ComponentActivity() {
                                     onGuardar = { ingrediente ->
                                         scope.launch(Dispatchers.IO) {
                                             db.ingredienteDao()
-                                                .insertarIngrediente(
-                                                    ingrediente
-                                                )
+                                                .insertarIngrediente(ingrediente)
                                         }
                                         pantallaActual = "detalle"
                                     },
@@ -254,9 +369,7 @@ class MainActivity : ComponentActivity() {
                                     onGuardar = { ingrediente ->
                                         scope.launch(Dispatchers.IO) {
                                             db.ingredienteDao()
-                                                .insertarIngrediente(
-                                                    ingrediente
-                                                )
+                                                .insertarIngrediente(ingrediente)
                                         }
                                         pantallaActual = "detalle"
                                     },
@@ -318,17 +431,16 @@ class MainActivity : ComponentActivity() {
 
                                     recetas.mapNotNull { receta ->
 
-                                        val ingredientesReceta =
-                                            ingredientesDB
-                                                .filter {
-                                                    it.idReceta == receta.idReceta
-                                                }
-                                                .map {
-                                                    it.nombre.lowercase()
-                                                }
+                                        val ingredientesReceta = ingredientesDB
+                                            .filter {
+                                                it.idReceta == receta.idReceta
+                                            }
+                                            .map {
+                                                it.nombre.lowercase()
+                                            }
 
-                                        val faltantes =
-                                            ingredientesReceta.filter {
+                                        val faltantes = ingredientesReceta
+                                            .filter {
                                                 !ingredientesUsuario.contains(it)
                                             }
 
@@ -402,17 +514,16 @@ class MainActivity : ComponentActivity() {
                                         }
                                         .mapNotNull { receta ->
 
-                                            val ingredientesReceta =
-                                                ingredientesDB
-                                                    .filter {
-                                                        it.idReceta == receta.idReceta
-                                                    }
-                                                    .map {
-                                                        it.nombre.lowercase()
-                                                    }
+                                            val ingredientesReceta = ingredientesDB
+                                                .filter {
+                                                    it.idReceta == receta.idReceta
+                                                }
+                                                .map {
+                                                    it.nombre.lowercase()
+                                                }
 
-                                            val faltantes =
-                                                ingredientesReceta.filter {
+                                            val faltantes = ingredientesReceta
+                                                .filter {
                                                     !ingredientesUsuario.contains(it)
                                                 }
 
@@ -442,7 +553,7 @@ class MainActivity : ComponentActivity() {
                         }
 
                         // =====================================
-                        // LISTA DE COMPRA NORMAL
+                        // LISTA DE COMPRA
                         // =====================================
                         "listaCompra" -> {
 

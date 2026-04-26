@@ -26,3 +26,4 @@ data class Ingrediente(
     val idReceta: Int,
     val unidad: String
 )
+
