@@ -115,8 +115,9 @@ fun NuevaRecetaScreen(
                     descripcion = descripcion,
                     tiempoPreparacion = tiempo.toIntOrNull() ?: 0,
                     costeTotal = precio.toDoubleOrNull() ?: 0.0,
-
                     imagenUrl = imagenUrl,
+
+                    esFavorita = recetaExistente?.esFavorita ?: false,
 
                     idCategoria = 1
                 )

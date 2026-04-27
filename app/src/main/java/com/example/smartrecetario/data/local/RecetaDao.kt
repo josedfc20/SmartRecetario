@@ -16,6 +16,9 @@ interface RecetaDao {
     @Query("SELECT * FROM recetas WHERE costeTotal <= :presupuesto")
     suspend fun obtenerRecetasPorPresupuesto(presupuesto: Double): List<Receta>
 
+    @Query("SELECT * FROM recetas WHERE esFavorita = 1")
+    suspend fun obtenerFavoritas(): List<Receta>
+
     @Query("UPDATE recetas SET costeTotal = :coste WHERE idReceta = :id")
     suspend fun actualizarCoste(id: Int, coste: Double)
 

@@ -38,4 +38,8 @@ class RecetaRepository(
     ) {
         recetaDao.actualizarCoste(id, coste)
     }
+
+    suspend fun obtenerFavoritas(): List<Receta> {
+        return recetaDao.obtenerFavoritas()
+    }
 }

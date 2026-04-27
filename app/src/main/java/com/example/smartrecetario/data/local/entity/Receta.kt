@@ -25,8 +25,10 @@ data class Receta(
     val tiempoPreparacion: Int,
     val costeTotal: Double,
 
-    // NUEVO
     val imagenUrl: String,
+
+    // NUEVO
+    val esFavorita: Boolean = false,
 
     val idCategoria: Int
 )

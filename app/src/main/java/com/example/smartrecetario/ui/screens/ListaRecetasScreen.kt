@@ -4,7 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,7 +26,9 @@ fun ListaRecetasScreen(
     onFiltrar: () -> Unit,
     onEliminarReceta: (Receta) -> Unit,
     onIngredientesDisponibles: () -> Unit,
-    onRecomendacionInteligente: () -> Unit
+    onRecomendacionInteligente: () -> Unit,
+    onVerFavoritos: () -> Unit,
+    onToggleFavorito: (Receta) -> Unit
 ) {
 
     Column {
@@ -54,6 +61,13 @@ fun ListaRecetasScreen(
             Text("Recomendación inteligente")
         }
 
+        Button(
+            onClick = { onVerFavoritos() },
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Text("❤️ Ver favoritos")
+        }
+
         LazyColumn {
 
             items(recetas) { receta ->
@@ -69,7 +83,6 @@ fun ListaRecetasScreen(
                         }
                     ) {
 
-                        // NUEVO → Imagen
                         if (receta.imagenUrl.isNotBlank()) {
 
                             AsyncImage(
@@ -85,9 +98,13 @@ fun ListaRecetasScreen(
                             )
                         }
 
-                        Text(text = receta.titulo)
+                        Text(
+                            text = receta.titulo
+                        )
 
-                        Text(text = receta.descripcion)
+                        Text(
+                            text = receta.descripcion
+                        )
 
                         Text(
                             text = "Tiempo: ${receta.tiempoPreparacion} min"
@@ -117,6 +134,30 @@ fun ListaRecetasScreen(
                             }
                         ) {
                             Text("Editar")
+                        }
+
+                        IconButton(
+                            onClick = {
+                                onToggleFavorito(receta)
+                            }
+                        ) {
+
+                            if (receta.esFavorita) {
+
+                                Icon(
+                                    imageVector = Icons.Filled.Favorite,
+                                    contentDescription = "Favorita"
+                                )
+
+                            } else {
+
+                                Icon(
+                                    imageVector = Icons.Outlined.FavoriteBorder,
+                                    contentDescription = "No favorita"
+                                )
+
+                            }
+
                         }
 
                     }

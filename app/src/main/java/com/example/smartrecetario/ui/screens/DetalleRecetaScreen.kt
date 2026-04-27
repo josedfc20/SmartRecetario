@@ -15,6 +15,9 @@ import com.example.smartrecetario.data.local.entity.Ingrediente
 import com.example.smartrecetario.data.local.entity.Receta
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import com.example.smartrecetario.utils.generarPdfReceta
 
 @Composable
 fun DetalleRecetaScreen(
@@ -27,6 +30,8 @@ fun DetalleRecetaScreen(
 ) {
 
     val scope = rememberCoroutineScope()
+
+    val context = LocalContext.current
 
     val ingredientes by db
         .ingredienteDao()
@@ -149,6 +154,27 @@ fun DetalleRecetaScreen(
             onClick = onListaCompra
         ) {
             Text("Generar lista de compra")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = {
+
+                val archivo = generarPdfReceta(
+                    context = context,
+                    receta = receta,
+                    ingredientes = ingredientes
+                )
+
+                Toast.makeText(
+                    context,
+                    "PDF guardado en: ${archivo.name}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        ) {
+            Text("Exportar PDF")
         }
 
         Spacer(modifier = Modifier.height(8.dp))
