@@ -37,6 +37,10 @@ fun NuevaRecetaScreen(
         )
     }
 
+    var videoUrl by remember {
+        mutableStateOf(recetaExistente?.videoUrl ?: "")
+    }
+
     // NUEVO → imagen URL
     var imagenUrl by remember {
         mutableStateOf(
@@ -95,7 +99,16 @@ fun NuevaRecetaScreen(
             }
         )
 
-        // NUEVO → campo imagen
+        // Campo Video
+        OutlinedTextField(
+            value = videoUrl,
+            onValueChange = { videoUrl = it },
+            label = {
+                Text("URL vídeo YouTube")
+            }
+        )
+
+        // Campo imagen
         OutlinedTextField(
             value = imagenUrl,
             onValueChange = {
@@ -118,6 +131,8 @@ fun NuevaRecetaScreen(
                     imagenUrl = imagenUrl,
 
                     esFavorita = recetaExistente?.esFavorita ?: false,
+
+                    videoUrl = videoUrl,
 
                     idCategoria = 1
                 )

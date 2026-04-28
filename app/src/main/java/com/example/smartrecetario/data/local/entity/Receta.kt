@@ -27,8 +27,10 @@ data class Receta(
 
     val imagenUrl: String,
 
-    // NUEVO
     val esFavorita: Boolean = false,
+
+    // NUEVO
+    val videoUrl: String = "",
 
     val idCategoria: Int
 )

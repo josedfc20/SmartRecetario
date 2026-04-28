@@ -18,6 +18,9 @@ import kotlinx.coroutines.launch
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import com.example.smartrecetario.utils.generarPdfReceta
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun DetalleRecetaScreen(
@@ -175,6 +178,25 @@ fun DetalleRecetaScreen(
             }
         ) {
             Text("Exportar PDF")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        if (receta.videoUrl.isNotBlank()) {
+
+            Button(
+                onClick = {
+
+                    val intent = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse(receta.videoUrl)
+                    )
+
+                    context.startActivity(intent)
+                }
+            ) {
+                Text("▶ Ver vídeo receta")
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
