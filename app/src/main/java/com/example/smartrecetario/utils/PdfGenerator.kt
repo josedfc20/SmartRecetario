@@ -1,6 +1,5 @@
 package com.example.smartrecetario.utils
 
-import android.content.Context
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.os.Environment
@@ -9,8 +8,8 @@ import com.example.smartrecetario.data.local.entity.Receta
 import java.io.File
 import java.io.FileOutputStream
 
+
 fun generarPdfReceta(
-    context: Context,
     receta: Receta,
     ingredientes: List<Ingrediente>
 ): File {

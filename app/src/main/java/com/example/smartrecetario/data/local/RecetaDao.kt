@@ -7,24 +7,39 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface RecetaDao {
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertarReceta(receta: Receta)
+    // INSERTAR
+    @Insert
+    suspend fun insertarReceta(receta: Receta): Long
 
+    // OBTENER TODAS (flow para UI)
     @Query("SELECT * FROM recetas")
-    fun obtenerTodas(): Flow<List<Receta>>
+    fun obtenerRecetas(): Flow<List<Receta>>
 
+    @Query("SELECT COUNT(*) FROM recetas")
+    suspend fun contarRecetas(): Int
+
+    // FILTRO POR PRESUPUESTO
     @Query("SELECT * FROM recetas WHERE costeTotal <= :presupuesto")
-    suspend fun obtenerRecetasPorPresupuesto(presupuesto: Double): List<Receta>
+    suspend fun obtenerRecetasPorPresupuesto(
+        presupuesto: Double
+    ): List<Receta>
 
+    // FAVORITAS
     @Query("SELECT * FROM recetas WHERE esFavorita = 1")
     suspend fun obtenerFavoritas(): List<Receta>
 
+    // ACTUALIZAR COSTE
     @Query("UPDATE recetas SET costeTotal = :coste WHERE idReceta = :id")
-    suspend fun actualizarCoste(id: Int, coste: Double)
+    suspend fun actualizarCoste(
+        id: Int,
+        coste: Double
+    )
 
+    // ELIMINAR
     @Delete
-    suspend fun eliminar(receta: Receta)
+    suspend fun eliminarReceta(receta: Receta)
 
+    // ACTUALIZAR
     @Update
-    suspend fun actualizar(receta: Receta)
+    suspend fun actualizarReceta(receta: Receta)
 }

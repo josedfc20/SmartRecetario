@@ -1,134 +1,236 @@
 package com.example.smartrecetario.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-
-data class ResultadoReceta(
-    val titulo: String,
-    val descripcion: String,
-    val costeTotal: Double,
-    val ingredientesFaltantes: List<String>
-)
+import com.example.smartrecetario.data.local.entity.Receta
 
 @Composable
 fun IngredientesDisponiblesScreen(
-    onBuscar: (String) -> List<ResultadoReceta>,
+    recetas: List<Receta>,
+    obtenerIngredientes: (Int) -> List<String>,
+    ingredientesTextoInicial: String,
+    resultadosInicial: List<Pair<Receta, List<String>>>,
+    onActualizarEstado: (String, List<Pair<Receta, List<String>>>) -> Unit,
     onGenerarCompra: (List<String>) -> Unit,
     onVolver: () -> Unit
 ) {
 
-    var ingredientesTexto by remember {
-        mutableStateOf("")
-    }
-
-    var resultados by remember {
-        mutableStateOf<List<ResultadoReceta>>(emptyList())
-    }
+    var ingredientesTexto by remember { mutableStateOf(ingredientesTextoInicial) }
+    var resultados by remember { mutableStateOf(resultadosInicial) }
 
     Column(
-        modifier = Modifier.padding(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
     ) {
 
-        Text("¿Qué puedo cocinar con lo que tengo?")
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = ingredientesTexto,
-            onValueChange = {
-                ingredientesTexto = it
-            },
-            label = {
-                Text("Ejemplo: arroz, pollo, tomate")
-            }
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Button(
-            onClick = {
-                resultados = onBuscar(ingredientesTexto)
-            }
+        // 🔝 HEADER
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Buscar recetas")
+
+            IconButton(onClick = onVolver) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+            }
+
+            Text(
+                text = "¿Qué puedo cocinar?",
+                style = MaterialTheme.typography.headlineSmall
+            )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+        ) {
 
-        LazyColumn {
+            Spacer(modifier = Modifier.height(8.dp))
 
-            items(resultados) { receta ->
+            Text(
+                text = "Escribe los ingredientes que tienes separados por comas",
+                style = MaterialTheme.typography.bodyLarge
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // CARD INPUT
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                elevation = CardDefaults.cardElevation(6.dp)
+            ) {
 
                 Column(
-                    modifier = Modifier.padding(vertical = 12.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
 
-                    Text(text = receta.titulo)
-
-                    Text(text = receta.descripcion)
-
-                    Text(
-                        text = "Coste: ${"%.2f".format(receta.costeTotal)} €"
+                    OutlinedTextField(
+                        value = ingredientesTexto,
+                        onValueChange = { ingredientesTexto = it },
+                        label = { Text("Ingredientes") },
+                        placeholder = { Text("Ej: arroz, pollo") },
+                        leadingIcon = {
+                            Icon(Icons.Default.Search, contentDescription = null)
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Button(
+                        onClick = {
 
-                    if (receta.ingredientesFaltantes.isEmpty()) {
+                            val ingredientesUsuario = ingredientesTexto
+                                .lowercase()
+                                .split(",", " ")
+                                .map { it.trim() }
+                                .filter { it.isNotBlank() }
 
-                        Text(
-                            text = "✅ Tienes todos los ingredientes"
-                        )
+                            val nuevosResultados = recetas.mapNotNull { receta ->
 
-                    } else {
+                                val ingredientesReceta = obtenerIngredientes(receta.idReceta)
+                                    .map { it.lowercase() }
 
-                        Text(
-                            text = "Te faltan:"
-                        )
+                                val faltantes = ingredientesReceta.filter { ingrediente ->
+                                    ingredientesUsuario.none { palabra ->
+                                        ingrediente.contains(palabra)
+                                    }
+                                }
 
-                        receta.ingredientesFaltantes.forEach {
-                            Text(text = "- $it")
-                        }
+                                val coincide = ingredientesReceta.any { ingrediente ->
+                                    ingredientesUsuario.any { palabra ->
+                                        ingrediente.contains(palabra)
+                                    }
+                                }
 
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Button(
-                            onClick = {
-                                onGenerarCompra(
-                                    receta.ingredientesFaltantes
-                                )
+                                if (coincide) receta to faltantes else null
                             }
-                        ) {
-                            Text("Generar compra inteligente")
+
+                            resultados = nuevosResultados
+                            onActualizarEstado(ingredientesTexto, nuevosResultados)
                         }
-
+                    ) {
+                        Text("Buscar recetas")
                     }
+                }
+            }
 
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // MENSAJE SI NO HAY RESULTADOS
+            if (resultados.isEmpty() && ingredientesTexto.isNotBlank()) {
+
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "No hay recetas con esos ingredientes",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
+            } else {
+
+                // RESULTADOS
+                resultados.forEach { (receta, faltantes) ->
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+
+                        Column(modifier = Modifier.padding(16.dp)) {
+
+                            Text(
+                                receta.titulo,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            // PRECIO
+                            Text(
+                                text = "💰 ${"%.2f".format(receta.costeTotal)} €",
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF6D4C41)
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            if (faltantes.isEmpty()) {
+                                Text("✅ No te falta nada")
+                            } else {
+
+                                Text("Te faltan:")
+
+                                val lista = faltantes
+                                    .distinct()
+                                    .sorted()
+
+                                lista.forEach {
+                                    Text("- $it")
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text("Total: ${lista.size} ingredientes")
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Button(
+                                    onClick = {
+                                        onGenerarCompra(lista)
+                                    }
+                                ) {
+                                    Text("🛒 Compra inteligente")
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
+            Spacer(modifier = Modifier.height(40.dp))
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Button(
-            onClick = {
-                onVolver()
-            }
-        ) {
-            Text("Volver")
-        }
-
     }
-
 }

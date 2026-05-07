@@ -24,12 +24,6 @@ class IngredienteRepository(
         ingredienteDao.insertarIngrediente(ingrediente)
     }
 
-    suspend fun insertarLista(
-        ingredientes: List<Ingrediente>
-    ) {
-        ingredienteDao.insertarLista(ingredientes)
-    }
-
     suspend fun eliminarIngrediente(
         ingrediente: Ingrediente
     ) {

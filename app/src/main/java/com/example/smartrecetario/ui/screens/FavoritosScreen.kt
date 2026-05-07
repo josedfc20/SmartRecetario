@@ -1,125 +1,136 @@
 package com.example.smartrecetario.ui.screens
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.example.smartrecetario.data.local.entity.Receta
 
 @Composable
 fun FavoritosScreen(
     recetasFavoritas: List<Receta>,
-    onQuitarFavorito: (Receta) -> Unit,
+
+    onRecetaClick: (Receta) -> Unit,
+    onEditarReceta: (Receta) -> Unit,
+    onEliminarReceta: (Receta) -> Unit,
+    onToggleFavorito: (Receta) -> Unit,
+
     onVolver: () -> Unit
 ) {
 
     Column(
-        modifier = Modifier.padding(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
     ) {
 
-        Text(
-            text = "Mis recetas favoritas ❤️"
-        )
+        // 🔥 HEADER
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
 
-        Spacer(
-            modifier = Modifier.height(16.dp)
-        )
+            IconButton(onClick = onVolver) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+            }
 
-        if (recetasFavoritas.isEmpty()) {
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Icon(
+                imageVector = Icons.Default.Favorite,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+
+            Spacer(modifier = Modifier.width(8.dp))
 
             Text(
-                text = "No tienes recetas favoritas todavía"
+                text = "Mis favoritos",
+                style = MaterialTheme.typography.headlineSmall
             )
+        }
+
+        // ESTADO VACÍO
+        if (recetasFavoritas.isEmpty()) {
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+
+                Text(
+                    text = "💔",
+                    style = MaterialTheme.typography.headlineLarge
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = "No tienes recetas favoritas",
+                    style = MaterialTheme.typography.titleLarge
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "Marca recetas con ❤️ para guardarlas aquí",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
 
         } else {
 
-            LazyColumn(
-                modifier = Modifier.weight(1f)
-            ) {
+            // REUTILIZAMOS EL GRID
+            ListaRecetasScreen(
 
-                items(recetasFavoritas) { receta ->
+                recetas = recetasFavoritas,
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp)
-                    ) {
+                textoBusqueda = "",
+                onBusquedaChange = {},
 
-                        if (receta.imagenUrl.isNotBlank()) {
+                categoriaFiltro = null,
+                onCategoriaChange = {},
 
-                            AsyncImage(
-                                model = receta.imagenUrl,
-                                contentDescription = receta.titulo,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(200.dp)
-                            )
+                mapaCategorias = mapOf(
+                    1 to "General",
+                    2 to "Pasta",
+                    3 to "Carne",
+                    4 to "Pescado",
+                    5 to "Postre",
+                    6 to "Vegetariano",
+                    7 to "Mixto"
+                ),
 
-                            Spacer(
-                                modifier = Modifier.height(8.dp)
-                            )
-                        }
+                onRecetaClick = onRecetaClick,
+                onEditarReceta = onEditarReceta,
 
-                        Text(
-                            text = receta.titulo
-                        )
+                onEliminarReceta = onEliminarReceta,
 
-                        Text(
-                            text = receta.descripcion
-                        )
-
-                        Text(
-                            text = "Tiempo: ${receta.tiempoPreparacion} min"
-                        )
-
-                        Text(
-                            text = "Precio: ${"%.2f".format(receta.costeTotal)} €"
-                        )
-
-                        Spacer(
-                            modifier = Modifier.height(8.dp)
-                        )
-
-                        IconButton(
-                            onClick = {
-                                onQuitarFavorito(receta)
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Favorite,
-                                contentDescription = "Quitar favorito"
-                            )
-                        }
-
-                    }
-
-                }
-
-            }
-
+                onToggleFavorito = onToggleFavorito
+            )
         }
-
-        Spacer(
-            modifier = Modifier.height(16.dp)
-        )
-
-        Button(
-            onClick = {
-                onVolver()
-            }
-        ) {
-            Text("Volver")
-        }
-
     }
-
 }

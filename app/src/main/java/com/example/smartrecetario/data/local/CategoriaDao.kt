@@ -13,4 +13,7 @@ interface CategoriaDao {
 
     @Query("SELECT * FROM categorias")
     suspend fun obtenerTodas(): List<Categoria>
+
+    @Query("SELECT COUNT(*) FROM categorias")
+    suspend fun contarCategorias(): Int
 }

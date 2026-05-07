@@ -14,6 +14,10 @@ interface IngredienteDao {
     @Query("SELECT * FROM ingredientes WHERE idReceta = :recetaId")
     fun obtenerIngredientesPorReceta(recetaId: Int): Flow<List<Ingrediente>>
 
+    // 👇 NUEVO (IMPORTANTE)
+    @Query("SELECT * FROM ingredientes WHERE idReceta = :recetaId")
+    fun obtenerIngredientesPorRecetaSync(recetaId: Int): List<Ingrediente>
+
     @Query("SELECT * FROM ingredientes")
     suspend fun obtenerTodosLosIngredientes(): List<Ingrediente>
 
